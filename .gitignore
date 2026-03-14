@@ -1,0 +1,7 @@
+# Dane generowane przez fetch_data.sh (duże pliki JSON/JS)
+*/data/*.json
+*/data/data.js
+
+# Środowisko
+.env
+.DS_Store

@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Analityczny — Twinpol</title>
+    <meta name="description" content="Interaktywny dashboard analityczny danych sprzedażowych Twinpol" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="data/data.js"></script>
+    <style>
+        :root {
+            --bg: #0a0e1a;
+            --surface: #111827;
+            --surface2: #1a2235;
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #f0f4ff;
+            --muted: #8b9ab5;
+            --accent: #6366f1;
+            --accent2: #22d3ee;
+            --accent3: #f59e0b;
+            --accent4: #10b981;
+            --danger: #ef4444;
+            --glow: rgba(99, 102, 241, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Background decoration ─────────────────── */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -30vh;
+            left: -20vw;
+            width: 80vw;
+            height: 80vh;
+            background: radial-gradient(ellipse, rgba(99, 102, 241, 0.12) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -20vh;
+            right: -15vw;
+            width: 60vw;
+            height: 60vh;
+            background: radial-gradient(ellipse, rgba(34, 211, 238, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header ─────────────────────────────────── */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 1.5rem 2rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(10, 14, 26, 0.7);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #fff;
+            box-shadow: 0 0 20px var(--glow);
+        }
+
+        .logo-text h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        #last-updated {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+        .btn-refresh {
+            padding: 0.5rem 1.2rem;
+            border: 1px solid var(--accent);
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-refresh:hover {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 0 20px var(--glow);
+        }
+
+        /* ── Main layout ────────────────────────────── */
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* ── KPI Cards ──────────────────────────────── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .kpi-card.blue::before {
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+        }
+
+        .kpi-card.green::before {
+            background: linear-gradient(90deg, var(--accent4), #34d399);
+        }
+
+        .kpi-card.amber::before {
+            background: linear-gradient(90deg, var(--accent3), #fcd34d);
+        }
+
+        .kpi-card.rose::before {
+            background: linear-gradient(90deg, #f43f5e, #fb7185);
+        }
+
+        .kpi-icon {
+            font-size: 1.6rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .kpi-label {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.4rem;
+        }
+
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.4rem;
+        }
+
+        .kpi-trend {
+            font-size: 0.82rem;
+            margin-top: 0.5rem;
+            font-weight: 600;
+        }
+
+        .kpi-trend.up {
+            color: var(--accent4);
+        }
+
+        .kpi-trend.down {
+            color: var(--danger);
+        }
+
+        /* ── Charts grid ────────────────────────────── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .charts-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .charts-grid-full {
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 1100px) {
+
+            .charts-grid,
+            .charts-grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Chart card ─────────────────────────────── */
+        .chart-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+        }
+
+        .chart-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .chart-subtitle {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-top: 0.2rem;
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .toggle-btn {
+            padding: 0.3rem 0.7rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .toggle-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .chart-wrap {
+            position: relative;
+        }
+
+        .chart-wrap canvas {
+            max-height: 320px;
+        }
+
+        .chart-wrap.tall canvas {
+            max-height: 400px;
+        }
+
+        /* ── Tables ─────────────────────────────────── */
+        .table-scroll {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 0.6rem 0.75rem;
+            color: var(--muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        tbody td {
+            padding: 0.55rem 0.75rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .badge-rank {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent);
+        }
+
+        .bar-mini {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .bar-mini-track {
+            flex: 1;
+            height: 6px;
+            background: var(--surface2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .bar-mini-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            transition: width 0.8s ease;
+        }
+
+        /* ── Section label ──────────────────────────── */
+        .section-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            margin-bottom: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        /* ── Loading overlay ────────────────────────── */
+        #loading {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.4s;
+        }
+
+        #loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 1.2rem;
+        }
+
+        #loading p {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        /* ── Animations ─────────────────────────────── */
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .kpi-card:nth-child(1) {
+            animation-delay: 0.05s;
+        }
+
+        .kpi-card:nth-child(2) {
+            animation-delay: 0.10s;
+        }
+
+        .kpi-card:nth-child(3) {
+            animation-delay: 0.15s;
+        }
+
+        .kpi-card:nth-child(4) {
+            animation-delay: 0.20s;
+        }
+
+        .kpi-card:nth-child(5) {
+            animation-delay: 0.25s;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Loading overlay -->
+    <div id="loading">
+        <div class="spinner"></div>
+        <p>Ładowanie danych...</p>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">T</div>
+            <div class="logo-text">
+                <h1>Dashboard Analityczny</h1>
+                <p>Twinpol — Dane Sprzedażowe</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <span id="last-updated">–</span>
+            <button class="btn-refresh" onclick="location.reload()">⟳ Odśwież dane</button>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- KPI Section -->
+        <p class="section-label">📊 Kluczowe wskaźniki</p>
+        <div class="kpi-grid" id="kpi-grid">
+            <!-- filled by JS -->
+        </div>
+
+        <!-- Monthly Revenue Chart -->
+        <p class="section-label">📈 Przychody miesięczne</p>
+        <div class="charts-grid-full">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Przychody miesięczne (24 miesiące)</div>
+                        <div class="chart-subtitle">Faktury sprzedaży (bez korekt)</div>
+                    </div>
+                    <div class="toggle-group">
+                        <button class="toggle-btn active" id="btn-netto" onclick="toggleRevType('netto')">Netto</button>
+                        <button class="toggle-btn" id="btn-brutto" onclick="toggleRevType('brutto')">Brutto</button>
+                    </div>
+                </div>
+                <div class="chart-wrap tall">
+                    <canvas id="chartMonthly"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- YoY + Allegro -->
+        <p class="section-label">📅 Rok do roku</p>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Porównanie rok do roku</div>
+                        <div class="chart-subtitle">Przychód netto wg miesiąca</div>
+                    </div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="chartYoY"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Zamówienia Allegro</div>
+                        <div class="chart-subtitle">Liczba zamówień miesięcznie</div>
+                    </div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="chartAllegro"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Clients + Top Products charts -->
+        <p class="section-label">🏆 Top klienci i produkty (ostatnie 12 miesięcy)</p>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Top 10 Klientów</div>
+                        <div class="chart-subtitle">Wg przychodu netto</div>
+                    </div>
+                </div>
+                <div class="chart-wrap tall">
+                    <canvas id="chartClients"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Top 10 Produktów</div>
+                        <div class="chart-subtitle">Wg przychodu netto</div>
+                    </div>
+                </div>
+                <div class="chart-wrap tall">
+                    <canvas id="chartProducts"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables -->
+        <p class="section-label">📋 Szczegółowe tabele</p>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Top 20 Klientów</div>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table id="table-clients">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Klient</th>
+                                <th>Faktury</th>
+                                <th>Netto</th>
+                                <th>Udział</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-clients"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">Top 20 Produktów</div>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table id="table-products">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Produkt</th>
+                                <th>Ilość</th>
+                                <th>Netto</th>
+                                <th>Udział</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-products"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // ─── Global data storage ────────────────────────────────────────
+        let DATA = {};
+        let chartMonthly, chartYoY, chartAllegro, chartClients, chartProducts;
+        let revType = 'netto';
+
+        // ─── Helpers ────────────────────────────────────────────────────
+        const fmt = (v, dec = 0) => {
+            const n = parseFloat(v) || 0;
+            return n.toLocaleString('pl-PL', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        };
+        const fmtPLN = v => fmt(v, 2) + ' PLN';
+
+        const CHART_COLORS = {
+            accent: '#6366f1',
+            accent2: '#22d3ee',
+            accent3: '#f59e0b',
+            accent4: '#10b981',
+            rose: '#f43f5e',
+            purple: '#a855f7',
+        };
+
+        Chart.defaults.color = '#8b9ab5';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+        Chart.defaults.font.family = 'Inter';
+
+        function makeGradient(ctx, color1, color2) {
+            const g = ctx.createLinearGradient(0, 0, 0, 400);
+            g.addColorStop(0, color1);
+            g.addColorStop(1, color2);
+            return g;
+        }
+
+        // ─── Load data from data.js (works with file:// - no CORS) ──────────
+        function loadData() {
+            const src = window.DASHBOARD_DATA || {};
+            DATA.monthly_revenue = src.monthly_revenue || null;
+            DATA.top_clients = src.top_clients || null;
+            DATA.top_products = src.top_products || null;
+            DATA.kpi = src.kpi || null;
+            DATA.yoy = src.yoy || null;
+            DATA.allegro = src.allegro || null;
+            DATA.meta = src.meta || null;
+        }
+
+        // ─── KPI Cards ───────────────────────────────────────────────────
+        function renderKPI() {
+            const kpi = DATA.kpi;
+            if (!kpi) return;
+
+            const cur = parseFloat(kpi.current_month_netto) || 0;
+            const prev = parseFloat(kpi.prev_month_netto) || 1;
+            const mom = ((cur - prev) / prev * 100).toFixed(1);
+            const momUp = cur >= prev;
+
+            const ytd25 = parseFloat(kpi.ytd_2025_netto) || 0;
+            const ytd24 = parseFloat(kpi.ytd_2024_netto) || 1;
+            const yoy = ((ytd25 - ytd24) / ytd24 * 100).toFixed(1);
+            const yoyUp = ytd25 >= ytd24;
+
+            const cards = [
+                {
+                    cls: 'blue', icon: '💰',
+                    label: 'Bieżący miesiąc (netto)',
+                    value: fmt(cur / 1000, 1) + 'k PLN',
+                    sub: fmt(kpi.current_month_invoices) + ' faktur',
+                    trend: (momUp ? '▲ +' : '▼ ') + Math.abs(mom) + '% vs poprzedni mies.',
+                    trendCls: momUp ? 'up' : 'down',
+                },
+                {
+                    cls: 'green', icon: '📅',
+                    label: 'YTD 2025 (netto)',
+                    value: fmt(ytd25 / 1000000, 2) + 'M PLN',
+                    sub: 'cały rok 2025',
+                    trend: (yoyUp ? '▲ +' : '▼ ') + Math.abs(yoy) + '% vs 2024',
+                    trendCls: yoyUp ? 'up' : 'down',
+                },
+                {
+                    cls: 'amber', icon: '🏢',
+                    label: 'Aktywni klienci',
+                    value: fmt(kpi.active_clients_12m),
+                    sub: 'ostatnie 12 miesięcy',
+                    trend: '',
+                    trendCls: '',
+                },
+                {
+                    cls: 'blue', icon: '🛒',
+                    label: 'Poprzedni miesiąc (netto)',
+                    value: fmt(prev / 1000, 1) + 'k PLN',
+                    sub: fmt(kpi.prev_month_invoices) + ' faktur',
+                    trend: '',
+                    trendCls: '',
+                },
+                {
+                    cls: 'rose', icon: '📦',
+                    label: 'Produkty w katalogu',
+                    value: fmt(kpi.total_products),
+                    sub: 'aktywnych produktów',
+                    trend: '',
+                    trendCls: '',
+                },
+            ];
+
+            const grid = document.getElementById('kpi-grid');
+            grid.innerHTML = cards.map(c => `
+    <div class="kpi-card ${c.cls}">
+      <div class="kpi-icon">${c.icon}</div>
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-value">${c.value}</div>
+      <div class="kpi-sub">${c.sub}</div>
+      ${c.trend ? `<div class="kpi-trend ${c.trendCls}">${c.trend}</div>` : ''}
+    </div>
+  `).join('');
+        }
+
+        // ─── Monthly Revenue Chart ────────────────────────────────────────
+        function renderMonthly() {
+            const rows = DATA.monthly_revenue;
+            if (!rows || !rows.length) return;
+
+            const labels = rows.map(r => r.month);
+            const nettoData = rows.map(r => parseFloat(r.netto) || 0);
+            const bruttoData = rows.map(r => parseFloat(r.brutto) || 0);
+
+            const ctx = document.getElementById('chartMonthly').getContext('2d');
+            const gradBlue = makeGradient(ctx, 'rgba(99,102,241,0.8)', 'rgba(99,102,241,0.15)');
+            const gradCyan = makeGradient(ctx, 'rgba(34,211,238,0.8)', 'rgba(34,211,238,0.15)');
+
+            if (chartMonthly) chartMonthly.destroy();
+            chartMonthly = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Netto PLN',
+                        data: nettoData,
+                        backgroundColor: gradBlue,
+                        borderColor: '#6366f1',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        borderSkipped: false,
+                        _netto: nettoData,
+                        _brutto: bruttoData,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a2235',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: ctx => ' ' + fmtPLN(ctx.raw),
+                                afterLabel: ctx => ' Faktur: ' + fmt(rows[ctx.dataIndex].invoice_count),
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.04)' },
+                            ticks: { callback: v => fmt(v / 1000) + 'k' }
+                        }
+                    }
+                }
+            });
+
+            window._monthlyNetto = nettoData;
+            window._monthlyBrutto = bruttoData;
+        }
+
+        function toggleRevType(type) {
+            revType = type;
+            document.getElementById('btn-netto').classList.toggle('active', type === 'netto');
+            document.getElementById('btn-brutto').classList.toggle('active', type === 'brutto');
+            if (!chartMonthly) return;
+            const data = type === 'netto' ? window._monthlyNetto : window._monthlyBrutto;
+            const color = type === 'netto' ? '#6366f1' : '#22d3ee';
+            const ctx = document.getElementById('chartMonthly').getContext('2d');
+            chartMonthly.data.datasets[0].data = data;
+            chartMonthly.data.datasets[0].backgroundColor = makeGradient(ctx, color + 'cc', color + '26');
+            chartMonthly.data.datasets[0].borderColor = color;
+            chartMonthly.data.datasets[0].label = type === 'netto' ? 'Netto PLN' : 'Brutto PLN';
+            chartMonthly.update();
+        }
+
+        // ─── YoY Chart ───────────────────────────────────────────────────
+        function renderYoY() {
+            const rows = DATA.yoy;
+            if (!rows || !rows.length) return;
+            const labels = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'];
+
+            const ctx = document.getElementById('chartYoY').getContext('2d');
+            if (chartYoY) chartYoY.destroy();
+            chartYoY = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: '2024', data: rows.map(r => parseFloat(r.y2024) || 0),
+                            borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)',
+                            pointRadius: 3, borderWidth: 2, tension: 0.4, fill: true,
+                        },
+                        {
+                            label: '2025', data: rows.map(r => parseFloat(r.y2025) || 0),
+                            borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,0.1)',
+                            pointRadius: 3, borderWidth: 2, tension: 0.4, fill: true,
+                        },
+                        {
+                            label: '2026', data: rows.map(r => parseFloat(r.y2026) || 0),
+                            borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.1)',
+                            pointRadius: 3, borderWidth: 2, tension: 0.4, fill: true,
+                        },
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 12, padding: 14 } },
+                        tooltip: {
+                            backgroundColor: '#1a2235',
+                            borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+                            callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmt(ctx.raw / 1000, 1)}k PLN` }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fmt(v / 1000) + 'k' } }
+                    }
+                }
+            });
+        }
+
+        // ─── Allegro Chart ────────────────────────────────────────────────
+        function renderAllegro() {
+            const rows = DATA.allegro;
+            if (!rows || !rows.length) return;
+            const ctx = document.getElementById('chartAllegro').getContext('2d');
+            const grad = makeGradient(ctx, 'rgba(245,158,11,0.7)', 'rgba(245,158,11,0.1)');
+            if (chartAllegro) chartAllegro.destroy();
+            chartAllegro = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: rows.map(r => r.month),
+                    datasets: [{
+                        label: 'Zamówienia Allegro',
+                        data: rows.map(r => parseInt(r.order_count) || 0),
+                        backgroundColor: grad,
+                        borderColor: '#f59e0b', borderWidth: 1, borderRadius: 5, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { backgroundColor: '#1a2235', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { maxRotation: 45 } },
+                        y: { grid: { color: 'rgba(255,255,255,0.04)' } }
+                    }
+                }
+            });
+        }
+
+        // ─── Top Clients Chart ────────────────────────────────────────────
+        function renderClients() {
+            const rows = DATA.top_clients;
+            if (!rows || !rows.length) return;
+            const top10 = rows.slice(0, 10);
+            const ctx = document.getElementById('chartClients').getContext('2d');
+            if (chartClients) chartClients.destroy();
+            chartClients = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10.map(r => r.name.length > 22 ? r.name.slice(0, 20) + '…' : r.name),
+                    datasets: [{
+                        label: 'Netto PLN',
+                        data: top10.map(r => parseFloat(r.netto) || 0),
+                        backgroundColor: top10.map((_, i) => `hsla(${250 - i * 15}, 80%, 65%, 0.75)`),
+                        borderColor: top10.map((_, i) => `hsla(${250 - i * 15}, 80%, 65%, 1)`),
+                        borderWidth: 1, borderRadius: 6, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a2235', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+                            callbacks: { label: ctx => ' ' + fmtPLN(ctx.raw) }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fmt(v / 1000) + 'k' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.04)' } }
+                    }
+                }
+            });
+
+            // Table
+            const maxNetto = parseFloat(rows[0]?.netto) || 1;
+            const total = rows.reduce((s, r) => s + (parseFloat(r.netto) || 0), 0);
+            const tbody = document.getElementById('tbody-clients');
+            tbody.innerHTML = rows.slice(0, 20).map((r, i) => {
+                const pct = ((parseFloat(r.netto) || 0) / total * 100).toFixed(1);
+                const barW = ((parseFloat(r.netto) || 0) / maxNetto * 100).toFixed(1);
+                return `<tr>
+      <td><span class="badge badge-rank">${i + 1}</span></td>
+      <td title="${r.name}">${r.name.length > 28 ? r.name.slice(0, 26) + '…' : r.name}</td>
+      <td>${fmt(r.invoice_count)}</td>
+      <td>${fmt(parseFloat(r.netto) / 1000, 1)}k</td>
+      <td>
+        <div class="bar-mini">
+          <div class="bar-mini-track"><div class="bar-mini-fill" style="width:${barW}%"></div></div>
+          <span style="font-size:0.75rem;color:var(--muted)">${pct}%</span>
+        </div>
+      </td>
+    </tr>`;
+            }).join('');
+        }
+
+        // ─── Top Products Chart ───────────────────────────────────────────
+        function renderProducts() {
+            const rows = DATA.top_products;
+            if (!rows || !rows.length) return;
+            const top10 = rows.slice(0, 10);
+            const ctx = document.getElementById('chartProducts').getContext('2d');
+            if (chartProducts) chartProducts.destroy();
+            chartProducts = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10.map(r => r.product_name.length > 22 ? r.product_name.slice(0, 20) + '…' : r.product_name),
+                    datasets: [{
+                        label: 'Netto PLN',
+                        data: top10.map(r => parseFloat(r.netto) || 0),
+                        backgroundColor: top10.map((_, i) => `hsla(${170 - i * 12}, 70%, 55%, 0.75)`),
+                        borderColor: top10.map((_, i) => `hsla(${170 - i * 12}, 70%, 55%, 1)`),
+                        borderWidth: 1, borderRadius: 6, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a2235', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+                            callbacks: { label: ctx => ' ' + fmtPLN(ctx.raw) }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fmt(v / 1000) + 'k' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.04)' } }
+                    }
+                }
+            });
+
+            // Table
+            const maxNetto = parseFloat(rows[0]?.netto) || 1;
+            const total = rows.reduce((s, r) => s + (parseFloat(r.netto) || 0), 0);
+            const tbody = document.getElementById('tbody-products');
+            tbody.innerHTML = rows.slice(0, 20).map((r, i) => {
+                const pct = ((parseFloat(r.netto) || 0) / total * 100).toFixed(1);
+                const barW = ((parseFloat(r.netto) || 0) / maxNetto * 100).toFixed(1);
+                const nm = r.product_name;
+                return `<tr>
+      <td><span class="badge badge-rank">${i + 1}</span></td>
+      <td title="${nm}">${nm.length > 30 ? nm.slice(0, 28) + '…' : nm}</td>
+      <td>${fmt(r.total_qty, 0)}</td>
+      <td>${fmt(parseFloat(r.netto) / 1000, 1)}k</td>
+      <td>
+        <div class="bar-mini">
+          <div class="bar-mini-track"><div class="bar-mini-fill" style="width:${barW}%;background:linear-gradient(90deg,#10b981,#34d399)"></div></div>
+          <span style="font-size:0.75rem;color:var(--muted)">${pct}%</span>
+        </div>
+      </td>
+    </tr>`;
+            }).join('');
+        }
+
+        // ─── Last updated ─────────────────────────────────────────────────
+        function renderMeta() {
+            const meta = DATA.meta;
+            if (!meta) return;
+            document.getElementById('last-updated').textContent = '🕒 Dane z: ' + meta.updated_at;
+        }
+
+        // ─── Init ─────────────────────────────────────────────────────────
+        function init() {
+            try {
+                loadData();
+                if (!DATA.kpi && !DATA.monthly_revenue) {
+                    document.getElementById('loading').innerHTML = `
+        <div style="text-align:center;padding:2rem">
+          <div style="font-size:3rem;margin-bottom:1rem">⚠️</div>
+          <h2 style="color:#f59e0b;margin-bottom:0.5rem">Brak danych</h2>
+          <p style="color:#8b9ab5">Uruchom skrypt: <code style="color:#6366f1">bash scripts/fetch_data.sh</code></p>
+        </div>`;
+                    return;
+                }
+                renderKPI();
+                renderMonthly();
+                renderYoY();
+                renderAllegro();
+                renderClients();
+                renderProducts();
+                renderMeta();
+            } catch (e) {
+                console.error(e);
+            } finally {
+                const el = document.getElementById('loading');
+                el.classList.add('hidden');
+                setTimeout(() => el.remove(), 500);
+            }
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

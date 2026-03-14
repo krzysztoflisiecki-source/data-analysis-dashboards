@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard E-commerce — Allegro & Temu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="data/data.js"></script>
+    <style>
+        :root {
+            --bg: #050810;
+            --s1: #0c1020;
+            --s2: #131828;
+            --border: rgba(255, 255, 255, 0.07);
+            --text: #e6eeff;
+            --muted: #63738f;
+            /* Platform colors */
+            --alg: #f97316;
+            /* Allegro orange */
+            --alg2: #fed7aa;
+            --tmu: #06b6d4;
+            /* Temu cyan */
+            --tmu2: #a5f3fc;
+            /* Profit green */
+            --profit: #4ade80;
+            --loss: #f87171;
+            --warn: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -20vh;
+            right: -10vw;
+            width: 60vw;
+            height: 60vh;
+            background: radial-gradient(ellipse, rgba(249, 115, 22, .08) 0%, transparent 65%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -20vh;
+            left: -10vw;
+            width: 55vw;
+            height: 55vh;
+            background: radial-gradient(ellipse, rgba(6, 182, 212, .07) 0%, transparent 65%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header ─────────────────────────── */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 1.2rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(5, 8, 16, .82);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+        }
+
+        .logo-icons {
+            display: flex;
+            gap: .3rem;
+        }
+
+        .platform-badge {
+            padding: .28rem .65rem;
+            border-radius: 8px;
+            font-size: .75rem;
+            font-weight: 800;
+            letter-spacing: .03em;
+        }
+
+        .alg-badge {
+            background: rgba(249, 115, 22, .2);
+            color: var(--alg);
+            border: 1px solid rgba(249, 115, 22, .3);
+        }
+
+        .tmu-badge {
+            background: rgba(6, 182, 212, .2);
+            color: var(--tmu);
+            border: 1px solid rgba(6, 182, 212, .3);
+        }
+
+        .logo-text h1 {
+            font-size: .98rem;
+            font-weight: 700;
+            margin-left: .4rem;
+        }
+
+        .logo-text p {
+            font-size: .71rem;
+            color: var(--muted);
+            margin-left: .4rem;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: .85rem;
+        }
+
+        #last-updated {
+            font-size: .71rem;
+            color: var(--muted);
+        }
+
+        .btn-refresh {
+            padding: .4rem .95rem;
+            border: 1px solid var(--alg);
+            background: rgba(249, 115, 22, .12);
+            color: var(--alg);
+            border-radius: 7px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: .8rem;
+            font-weight: 600;
+            transition: all .17s;
+        }
+
+        .btn-refresh:hover {
+            background: var(--alg);
+            color: #fff;
+        }
+
+        /* ── Tabs ───────────────────────────── */
+        .tabs-nav {
+            position: sticky;
+            top: 0;
+            z-index: 9;
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(5, 8, 16, .9);
+            padding: 0 2rem;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: .82rem 1.15rem;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--muted);
+            font-family: 'Inter', sans-serif;
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all .17s;
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            color: var(--alg);
+            border-bottom-color: var(--alg);
+        }
+
+        .tab-btn.active.is-temu {
+            color: var(--tmu);
+            border-bottom-color: var(--tmu);
+        }
+
+        /* ── Main ───────────────────────────── */
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.75rem 2rem;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* ── KPI grid ───────────────────────── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 1.1rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .kc {
+            background: var(--s1);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 1.3rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform .2s, box-shadow .2s;
+            animation: fadeUp .4s ease both;
+        }
+
+        .kc:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+        }
+
+        .kc::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .kc.alg::before {
+            background: linear-gradient(90deg, var(--alg), #fb923c);
+        }
+
+        .kc.tmu::before {
+            background: linear-gradient(90deg, var(--tmu), #38bdf8);
+        }
+
+        .kc.grn::before {
+            background: linear-gradient(90deg, var(--profit), #86efac);
+        }
+
+        .kc.red::before {
+            background: linear-gradient(90deg, var(--warn), #fde68a);
+        }
+
+        .kc-icon {
+            font-size: 1.4rem;
+            margin-bottom: .6rem;
+        }
+
+        .kc-label {
+            font-size: .72rem;
+            color: var(--muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            margin-bottom: .3rem;
+        }
+
+        .kc-val {
+            font-size: 1.6rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .kc-sub {
+            font-size: .75rem;
+            color: var(--muted);
+            margin-top: .3rem;
+        }
+
+        .kc-delta {
+            font-size: .78rem;
+            font-weight: 700;
+            margin-top: .4rem;
+        }
+
+        .kc-delta.up {
+            color: var(--profit);
+        }
+
+        .kc-delta.down {
+            color: var(--loss);
+        }
+
+        .kc-delta.neu {
+            color: var(--tmu);
+        }
+
+        /* ── Chart card ─────────────────────── */
+        .sl {
+            font-size: .74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--muted);
+            margin: .25rem 0 .9rem;
+        }
+
+        .cc {
+            background: var(--s1);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 1.35rem;
+            animation: fadeUp .4s ease both;
+        }
+
+        .cc-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 1.1rem;
+        }
+
+        .cc-title {
+            font-size: .88rem;
+            font-weight: 700;
+        }
+
+        .cc-sub {
+            font-size: .7rem;
+            color: var(--muted);
+            margin-top: .18rem;
+        }
+
+        .cw canvas {
+            max-height: 300px;
+        }
+
+        .cw.tall canvas {
+            max-height: 380px;
+        }
+
+        /* ── Grids ──────────────────────────── */
+        .g2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .g21 {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .gf {
+            margin-bottom: 1.25rem;
+        }
+
+        @media(max-width:1100px) {
+
+            .g2,
+            .g21 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Stacked cost bar ───────────────── */
+        .cost-stack {
+            margin-top: 1rem;
+        }
+
+        .cs-row {
+            margin-bottom: .6rem;
+        }
+
+        .cs-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: .75rem;
+            margin-bottom: .22rem;
+        }
+
+        .cs-track {
+            height: 8px;
+            background: var(--s2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .cs-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        /* ── Profit pill ────────────────────── */
+        .profit-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            padding: .22rem .6rem;
+            border-radius: 20px;
+            font-size: .73rem;
+            font-weight: 700;
+        }
+
+        .pp-green {
+            background: rgba(74, 222, 128, .15);
+            color: var(--profit);
+        }
+
+        .pp-red {
+            background: rgba(248, 113, 113, .15);
+            color: var(--loss);
+        }
+
+        .pp-warn {
+            background: rgba(251, 191, 36, .15);
+            color: var(--warn);
+        }
+
+        /* ── Table ──────────────────────────── */
+        .ts {
+            overflow-x: auto;
+            margin-top: .65rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .81rem;
+        }
+
+        thead th {
+            text-align: left;
+            padding: .48rem .6rem;
+            color: var(--muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid rgba(255, 255, 255, .03);
+            transition: background .12s;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, .03);
+        }
+
+        tbody td {
+            padding: .46rem .6rem;
+        }
+
+        .bd {
+            display: inline-block;
+            padding: .15rem .45rem;
+            border-radius: 20px;
+            font-size: .68rem;
+            font-weight: 700;
+        }
+
+        .bd-n {
+            background: rgba(249, 115, 22, .16);
+            color: var(--alg);
+        }
+
+        .bd-t {
+            background: rgba(6, 182, 212, .16);
+            color: var(--tmu);
+        }
+
+        .bm {
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+        }
+
+        .bmt {
+            flex: 1;
+            height: 5px;
+            background: var(--s2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .bmf {
+            height: 100%;
+            border-radius: 3px;
+            transition: width .9s ease;
+        }
+
+        /* ── Country flags ──────────────────── */
+        .flag {
+            font-size: 1rem;
+        }
+
+        /* ── Loading ────────────────────────── */
+        #loading {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity .4s;
+        }
+
+        #loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sp {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 3px solid var(--border);
+            border-top-color: var(--alg);
+            animation: spin .8s linear infinite;
+            margin-bottom: .9rem;
+        }
+
+        #loading p {
+            color: var(--muted);
+            font-size: .85rem;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loading">
+        <div class="sp"></div>
+        <p>Ładowanie danych e-commerce…</p>
+    </div>
+
+    <header>
+        <div class="logo">
+            <div class="logo-icons">
+                <span class="platform-badge alg-badge">ALLEGRO</span>
+                <span class="platform-badge tmu-badge">TEMU</span>
+            </div>
+            <div class="logo-text">
+                <h1>Dashboard E-commerce</h1>
+                <p>Analiza rentowności kanałów sprzedaży online</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <span id="last-updated">–</span>
+            <button class="btn-refresh" onclick="location.reload()">⟳ Odśwież</button>
+        </div>
+    </header>
+
+    <nav class="tabs-nav">
+        <button class="tab-btn active" id="tab-overview" onclick="switchTab('overview','')">📊 Przegląd</button>
+        <button class="tab-btn" id="tab-allegro" onclick="switchTab('allegro','')">🛒 Allegro P&amp;L</button>
+        <button class="tab-btn" id="tab-products" onclick="switchTab('products','')">📦 Produkty Allegro</button>
+        <button class="tab-btn is-temu" id="tab-temu" onclick="switchTab('temu','is-temu')">🌐 Temu</button>
+    </nav>
+
+    <main>
+
+        <!-- ═══ OVERVIEW ══════════════════════════════════════════════ -->
+        <div class="tab-panel active" id="panel-overview">
+            <div class="kpi-grid" id="kpi-grid" style="margin-top:1.5rem"></div>
+
+            <div class="sl">📈 Przychód i zysk — obie platformy porównanie</div>
+            <div class="g2">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Allegro — miesięczny P&amp;L</div>
+                            <div class="cc-sub">Przychód netto, zysk (paski) i marża%</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cAlgMonthly"></canvas></div>
+                </div>
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Temu — przychód wg rynku</div>
+                            <div class="cc-sub">PLN, DE + PL + AT</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cTemuMarkets"></canvas></div>
+                </div>
+            </div>
+
+            <div class="sl">💰 Struktura kosztów Allegro</div>
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Breakdown każdego złotego przychodu</div>
+                            <div class="cc-sub">Procent przychodu wg kategorii kosztu</div>
+                        </div>
+                    </div>
+                    <div class="cw"><canvas id="cBreakdown"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ ALLEGRO P&L ═══════════════════════════════════════════ -->
+        <div class="tab-panel" id="panel-allegro">
+            <div class="sl" style="margin-top:1.5rem">🛒 Allegro — szczegółowy rachunek zysków i strat</div>
+
+            <div id="allegro-pl-cards" class="g2" style="margin-bottom:1.25rem"></div>
+
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Waterfall kosztów i zysku</div>
+                            <div class="cc-sub">Od przychodu do zysku netto</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cWaterfall"></canvas></div>
+                </div>
+            </div>
+
+            <div class="g2">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Struktura kosztów (% przychodu)</div>
+                            <div class="cc-sub">Allegro — jaki % przychodu zjadają koszty</div>
+                        </div>
+                    </div>
+                    <div id="cost-stack-allegro"></div>
+                </div>
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Kluczowe wskaźniki Allegro</div>
+                            <div class="cc-sub">Na podstawie dostępnych danych</div>
+                        </div>
+                    </div>
+                    <div id="allegro-metrics"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ PRODUKTY ALLEGRO ══════════════════════════════════════ -->
+        <div class="tab-panel" id="panel-products">
+            <div class="sl" style="margin-top:1.5rem">📦 Allegro — analiza produktów</div>
+            <div class="g21">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Top 15 produktów wg przychodu</div>
+                            <div class="cc-sub">Przychód, zysk i marża per SKU</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cAlgProducts"></canvas></div>
+                </div>
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Top kategorie</div>
+                            <div class="cc-sub">Wg przychodu netto</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cAlgCategories"></canvas></div>
+                </div>
+            </div>
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Top 30 produktów — szczegóły</div>
+                        </div>
+                    </div>
+                    <div class="ts">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>SKU</th>
+                                    <th>Produkt</th>
+                                    <th>Kateg.</th>
+                                    <th>Szt.</th>
+                                    <th>Przychód</th>
+                                    <th>Reklama</th>
+                                    <th>COGS</th>
+                                    <th>Zysk</th>
+                                    <th>Marża</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-alg-products"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ TEMU ══════════════════════════════════════════════════ -->
+        <div class="tab-panel" id="panel-temu">
+            <div class="kpi-grid" id="temu-kpi" style="margin-top:1.5rem"></div>
+
+            <div class="sl">🌐 Temu — przychód i zysk wg rynku</div>
+            <div class="g2">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Przychód dzienny — ostatnie 30 dni</div>
+                            <div class="cc-sub">DE / PL / AT — linie</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cTemuDaily"></canvas></div>
+                </div>
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Zamówienia i zysk wg rynku</div>
+                            <div class="cc-sub">Łącznie od startu</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cTemuByCountry"></canvas></div>
+                </div>
+            </div>
+
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Temu — szczegóły miesięczne wg kraju</div>
+                        </div>
+                    </div>
+                    <div class="ts">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Miesiąc</th>
+                                    <th>Kraj</th>
+                                    <th>Przychód</th>
+                                    <th>Zysk</th>
+                                    <th>Marża%</th>
+                                    <th>Zamówienia</th>
+                                    <th>Jedn.</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-temu"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let D = {};
+        let charts = {};
+        const ALG = '#f97316', TMU = '#06b6d4';
+        const PROFIT = '#4ade80', LOSS = '#f87171', WARN = '#fbbf24';
+        const COUNTRY_COLORS = { DE: '#818cf8', PL: '#34d399', AT: '#fb923c' };
+        const COUNTRY_FLAGS = { DE: '🇩🇪', PL: '🇵🇱', AT: '🇦🇹' };
+
+        Chart.defaults.color = '#63738f';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+        Chart.defaults.font.family = 'Inter';
+
+        const fv = (v, d = 0) => (parseFloat(v) || 0).toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+        const fK = v => { const n = parseFloat(v) || 0; return n >= 1e6 ? fv(n / 1e6, 2) + 'M' : n >= 1e3 ? fv(n / 1e3, 1) + 'k' : fv(n, 1); };
+        const fP = v => fv(v, 2) + ' PLN';
+        const fPct = v => fv(v, 1) + '%';
+
+        const ttBase = { backgroundColor: '#0c1020', borderColor: 'rgba(255,255,255,0.07)', borderWidth: 1 };
+
+        function loadData() {
+            const s = window.DASHBOARD_DATA || {};
+            ['allegro_monthly', 'allegro_products', 'allegro_categories', 'allegro_breakdown',
+                'temu_monthly', 'temu_daily', 'kpi_allegro', 'kpi_temu', 'meta'].forEach(k => { D[k] = s[k] || null; });
+        }
+
+        function switchTab(t, extra) {
+            document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); });
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            const btn = document.getElementById('tab-' + t);
+            btn.classList.add('active');
+            if (extra) btn.classList.add(extra);
+            document.getElementById('panel-' + t).classList.add('active');
+        }
+
+        // ══ OVERVIEW KPI ═══════════════════════════════════════════════════
+        function renderKPI() {
+            const ka = D.kpi_allegro || {}, kt = D.kpi_temu || {};
+            const algRev = parseFloat(ka.alg_cur_rev) || 0;
+            const algPrev = parseFloat(ka.alg_prev_rev) || 1;
+            const algProfit = parseFloat(ka.alg_cur_profit) || 0;
+            const algMom = ((algRev - algPrev) / algPrev * 100).toFixed(1);
+
+            const temuRev = parseFloat(kt.temu_cur_rev) || 0;
+            const temuPrev = parseFloat(kt.temu_prev_rev) || 1;
+            const temuProfit = parseFloat(kt.temu_cur_profit) || 0;
+            const temuMom = ((temuRev - temuPrev) / temuPrev * 100).toFixed(1);
+
+            const totalRev = algRev + temuRev;
+            const totalProfit = algProfit + temuProfit;
+            const totalMargin = totalRev > 0 ? (totalProfit / totalRev * 100).toFixed(1) : 0;
+
+            const cards = [
+                {
+                    cls: 'alg', icon: '🛒', lbl: 'Allegro przychód (mies.)',
+                    val: fK(algRev) + ' PLN', sub: fv(ka.alg_units) + ' szt.',
+                    delta: (algRev >= algPrev ? '▲ +' : '▼ ') + Math.abs(algMom) + '% MoM', dc: algRev >= algPrev ? 'up' : 'down'
+                },
+                {
+                    cls: 'grn', icon: '💰', lbl: 'Allegro zysk (mies.)',
+                    val: fK(algProfit) + ' PLN', sub: 'Marża: ' + fPct(ka.alg_margin),
+                    delta: '', dc: ''
+                },
+                {
+                    cls: 'tmu', icon: '🌐', lbl: 'Temu przychód (mies.)',
+                    val: fK(temuRev) + ' PLN', sub: fv(kt.temu_cur_orders) + ' zamówień',
+                    delta: (temuRev >= temuPrev ? '▲ +' : '▼ ') + Math.abs(temuMom) + '% MoM', dc: temuRev >= temuPrev ? 'up' : 'down'
+                },
+                {
+                    cls: 'grn', icon: '📈', lbl: 'Temu zysk (mies.)',
+                    val: fK(temuProfit) + ' PLN', sub: fv(kt.temu_countries) + ' rynki',
+                    delta: '', dc: ''
+                },
+                {
+                    cls: 'alg', icon: '🎯', lbl: 'Łączny przychód (mies.)',
+                    val: fK(totalRev) + ' PLN', sub: 'Allegro + Temu',
+                    delta: '', dc: ''
+                },
+                {
+                    cls: 'grn', icon: '✨', lbl: 'Łączna marża (mies.)',
+                    val: totalMargin + '%', sub: fK(totalProfit) + ' PLN zysku',
+                    delta: '', dc: ''
+                },
+            ];
+
+            document.getElementById('kpi-grid').innerHTML = cards.map(c => `
+    <div class="kc ${c.cls}">
+      <div class="kc-icon">${c.icon}</div>
+      <div class="kc-label">${c.lbl}</div>
+      <div class="kc-val">${c.val}</div>
+      <div class="kc-sub">${c.sub}</div>
+      ${c.delta ? `<div class="kc-delta ${c.dc}">${c.delta}</div>` : ''}
+    </div>`).join('');
+        }
+
+        // ══ ALLEGRO MONTHLY CHART ══════════════════════════════════════════
+        function renderAlgMonthly() {
+            const rows = D.allegro_monthly; if (!rows?.length) return;
+            const ctx = document.getElementById('cAlgMonthly').getContext('2d');
+            charts.algMonthly?.destroy();
+            charts.algMonthly = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: rows.map(r => r.month),
+                    datasets: [
+                        {
+                            label: 'Przychód netto', data: rows.map(r => parseFloat(r.revenue) || 0),
+                            backgroundColor: ALG + '66', borderColor: ALG, borderWidth: 2, borderRadius: 6, order: 2
+                        },
+                        {
+                            label: 'Zysk netto', data: rows.map(r => parseFloat(r.profit) || 0),
+                            backgroundColor: PROFIT + '66', borderColor: PROFIT, borderWidth: 2, borderRadius: 6, order: 2
+                        },
+                        {
+                            label: 'Marża %', data: rows.map(r => parseFloat(r.margin_pct) || 0),
+                            type: 'line', borderColor: WARN, backgroundColor: 'transparent',
+                            pointRadius: 5, borderWidth: 2.5, yAxisID: 'y2', order: 1
+                        },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } },
+                        tooltip: { ...ttBase, callbacks: { label: c => c.yAxisID === 'y2' ? ` Marża: ${fPct(c.raw)}` : `${c.dataset.label}: ${fK(c.raw)} PLN` } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,.04)' } },
+                        y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { callback: v => fK(v) } },
+                        y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%', color: WARN }, min: 0, max: 100 }
+                    }
+                }
+            });
+        }
+
+        // ══ TEMU MARKETS BAR ═══════════════════════════════════════════════
+        function renderTemuMarkets() {
+            const rows = D.temu_monthly; if (!rows?.length) return;
+            const months = [...new Set(rows.map(r => r.month))].sort();
+            const countries = [...new Set(rows.map(r => r.country))].sort();
+            const ctx = document.getElementById('cTemuMarkets').getContext('2d');
+            charts.temuMarkets?.destroy();
+
+            charts.temuMarkets = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: countries.map(c => ({
+                        label: (COUNTRY_FLAGS[c] || '') + ' ' + c,
+                        data: months.map(m => { const r = rows.find(x => x.month === m && x.country === c); return parseFloat(r?.revenue) || 0; }),
+                        backgroundColor: (COUNTRY_COLORS[c] || '#64748b') + '88',
+                        borderColor: COUNTRY_COLORS[c] || '#64748b',
+                        borderWidth: 1, borderRadius: 5,
+                    }))
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } },
+                        tooltip: { ...ttBase, callbacks: { label: c => ` ${c.dataset.label}: ${fK(c.raw)} PLN` } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,.04)', stacked: true } },
+                        y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { callback: v => fK(v) }, stacked: true }
+                    }
+                }
+            });
+        }
+
+        // ══ COST BREAKDOWN STACKED ═════════════════════════════════════════
+        function renderBreakdown() {
+            const rows = D.allegro_breakdown; if (!rows?.length) return;
+            const ctx = document.getElementById('cBreakdown').getContext('2d');
+            charts.breakdown?.destroy();
+
+            const labels = rows.map(r => r.month);
+            const rev = rows.map(r => parseFloat(r.revenue) || 0);
+            const cogs = rows.map(r => parseFloat(r.cogs) || 0);
+            const del = rows.map(r => parseFloat(r.delivery) || 0);
+            const com = rows.map((r, i) => Math.max(0, parseFloat(r.revenue) - parseFloat(r.cogs || 0) - parseFloat(r.delivery || 0) - parseFloat(r.ads || 0) - parseFloat(r.profit || 0)));
+            const ads = rows.map(r => parseFloat(r.ads) || 0);
+            const profit = rows.map(r => parseFloat(r.profit) || 0);
+
+            charts.breakdown = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'COGS (koszt towaru)', data: cogs, backgroundColor: '#f87171aa', borderColor: '#f87171', borderWidth: 1, borderRadius: 0 },
+                        { label: 'Dostawa', data: del, backgroundColor: '#fb923caa', borderColor: '#fb923c', borderWidth: 1 },
+                        { label: 'Prowizja Allegro', data: com, backgroundColor: '#fbbf24aa', borderColor: '#fbbf24', borderWidth: 1 },
+                        { label: 'Reklama (Ads)', data: ads, backgroundColor: '#a78bfaaa', borderColor: '#a78bfa', borderWidth: 1 },
+                        { label: 'Zysk netto', data: profit, backgroundColor: '#4ade80aa', borderColor: '#4ade80', borderWidth: 1 },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } },
+                        tooltip: { ...ttBase, callbacks: { label: c => ` ${c.dataset.label}: ${fK(c.raw)} PLN` } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,.04)' }, stacked: true },
+                        y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { callback: v => fK(v) }, stacked: true }
+                    }
+                }
+            });
+        }
+
+        // ══ ALLEGRO TAB ════════════════════════════════════════════════════
+        function renderAllegroDetailCards() {
+            const rows = D.allegro_monthly; if (!rows?.length) return;
+            document.getElementById('allegro-pl-cards').innerHTML = rows.map(r => {
+                const rev = parseFloat(r.revenue) || 0;
+                const items = [
+                    { lbl: 'Przychód netto', val: fP(r.revenue), pct: '100%', barW: 100, color: ALG },
+                    { lbl: 'COGS (towar)', val: fP(r.cogs), pct: fPct(parseFloat(r.cogs) / rev * 100), barW: parseFloat(r.cogs) / rev * 100, color: '#f87171' },
+                    { lbl: 'Prowizje Allegro', val: Math.abs(parseFloat(r.fees) || 0) < 1 ? '—' : fP(Math.abs(parseFloat(r.fees) || 0)), pct: fPct(Math.abs(parseFloat(r.fees) || 0) / rev * 100), barW: Math.abs(parseFloat(r.fees) || 0) / rev * 100, color: '#fbbf24' },
+                    { lbl: 'Reklama (Ads)', val: fP(Math.abs(parseFloat(r.ads) || 0)), pct: fPct(Math.abs(parseFloat(r.ads) || 0) / rev * 100), barW: Math.abs(parseFloat(r.ads) || 0) / rev * 100, color: '#a78bfa' },
+                    { lbl: 'Zysk netto', val: fP(r.profit), pct: r.margin_pct + '%', barW: parseFloat(r.margin_pct) || 0, color: PROFIT },
+                ];
+                return `
+    <div class="cc">
+      <div class="cc-head">
+        <div><div class="cc-title">📅 ${r.month}</div>
+             <div class="cc-sub">${fv(r.qty)} szt. · ${r.offers} ofert</div></div>
+        <div class="profit-pill ${parseFloat(r.profit) >= 0 ? 'pp-green' : 'pp-red'}">
+          Marża ${r.margin_pct}%
+        </div>
+      </div>
+      <div class="cost-stack">
+        ${items.map(it => `
+          <div class="cs-row">
+            <div class="cs-label"><span>${it.lbl}</span><span style="font-weight:700">${it.val} <span style="color:var(--muted);font-weight:400">(${it.pct})</span></span></div>
+            <div class="cs-track"><div class="cs-fill" style="width:${Math.min(it.barW, 100)}%;background:${it.color}"></div></div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+            }).join('');
+        }
+
+        function renderWaterfall() {
+            const rows = D.allegro_breakdown; if (!rows?.length) return;
+            const r = rows[rows.length - 1]; // last month
+            const rev = parseFloat(r.revenue) || 0;
+            const cogs = parseFloat(r.cogs) || 0;
+            const del = parseFloat(r.delivery) || 0;
+            const ads = parseFloat(r.ads) || 0;
+            const prof = parseFloat(r.profit) || 0;
+            // compute commission as remainder
+            const com = rev - cogs - del - Math.abs(ads) - prof;
+
+            const bars = [
+                { lbl: 'Przychód', val: rev, color: ALG, base: 0, type: 'pos' },
+                { lbl: '– COGS', val: cogs, color: '#f87171', base: rev - cogs, type: 'neg' },
+                { lbl: '– Dostawa', val: del, color: '#fb923c', base: rev - cogs - del, type: 'neg' },
+                { lbl: '– Prowizja', val: com, color: '#fbbf24', base: rev - cogs - del - com, type: 'neg' },
+                { lbl: '– Reklamy', val: Math.abs(ads), color: '#a78bfa', base: prof, type: 'neg' },
+                { lbl: '= Zysk netto', val: prof, color: PROFIT, base: 0, type: 'pos' },
+            ];
+
+            const ctx = document.getElementById('cWaterfall').getContext('2d');
+            charts.waterfall?.destroy();
+            charts.waterfall = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: bars.map(b => b.lbl),
+                    datasets: [
+                        { label: 'Baza', data: bars.map(b => b.type === 'pos' ? 0 : b.base), backgroundColor: 'transparent', borderColor: 'transparent' },
+                        { label: 'Wartość', data: bars.map(b => b.val), backgroundColor: bars.map(b => b.color + 'aa'), borderColor: bars.map(b => b.color), borderWidth: 2, borderRadius: 5 },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { ...ttBase, filter: i => i.datasetIndex === 1, callbacks: { label: c => ` ${fK(c.raw)} PLN` } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,.04)' } },
+                        y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { callback: v => fK(v) }, stacked: true }
+                    }
+                }
+            });
+        }
+
+        // ══ PRODUCTS TAB ═══════════════════════════════════════════════════
+        function renderAlgProducts() {
+            const rows = D.allegro_products; if (!rows?.length) return;
+            const top15 = rows.slice(0, 15);
+            const ctx = document.getElementById('cAlgProducts').getContext('2d');
+            charts.algProducts?.destroy();
+            charts.algProducts = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top15.map(r => (r.sku || '').slice(0, 12)),
+                    datasets: [
+                        { label: 'Przychód', data: top15.map(r => parseFloat(r.revenue) || 0), backgroundColor: ALG + '88', borderColor: ALG, borderWidth: 1, borderRadius: 4 },
+                        { label: 'Zysk', data: top15.map(r => parseFloat(r.profit) || 0), backgroundColor: PROFIT + '88', borderColor: PROFIT, borderWidth: 1, borderRadius: 4 },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } },
+                        tooltip: {
+                            ...ttBase, callbacks: {
+                                title: items => top15[items[0].dataIndex].offer_name,
+                                label: c => ` ${c.dataset.label}: ${fK(c.raw)} PLN`
+                            }
+                        }
+                    },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,.04)' } }, y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { callback: v => fK(v) } } }
+                }
+            });
+
+            // Categories donut
+            const cats = D.allegro_categories; if (!cats?.length) return;
+            const ctx2 = document.getElementById('cAlgCategories').getContext('2d');
+            charts.algCats?.destroy();
+            const CPALS = ['#f97316', '#fb923c', '#fbbf24', '#4ade80', '#06b6d4', '#818cf8', '#e879f9', '#f87171'];
+            charts.algCats = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: cats.slice(0, 8).map(c => c.subcategory?.slice(0, 25) || '—'),
+                    datasets: [{
+                        data: cats.slice(0, 8).map(c => parseFloat(c.revenue) || 0),
+                        backgroundColor: CPALS, borderColor: '#0c1020', borderWidth: 2
+                    }]
+                },
+                options: {
+                    cutout: '55%', responsive: true, maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8 } },
+                        tooltip: { ...ttBase, callbacks: { label: c => ` ${fK(c.raw)} PLN` } }
+                    }
+                }
+            });
+
+            // Table
+            const total = rows.reduce((s, r) => s + (parseFloat(r.revenue) || 0), 0);
+            document.getElementById('tbody-alg-products').innerHTML = rows.slice(0, 30).map((r, i) => {
+                const margin = parseFloat(r.margin_pct) || 0;
+                const mpill = margin >= 25 ? 'pp-green' : margin >= 10 ? 'pp-warn' : 'pp-red';
+                const nm = (r.offer_name || '').trim();
+                const rev = parseFloat(r.revenue) || 0;
+                const bw = (rev / total * 100 * 5).toFixed(0);
+                return `<tr>
+      <td><span class="bd bd-n">${i + 1}</span></td>
+      <td style="font-family:monospace;font-size:.74rem;color:var(--muted);white-space:nowrap">${r.sku || '—'}</td>
+      <td style="max-width:280px" title="${nm}">${nm.length > 40 ? nm.slice(0, 38) + '…' : nm}</td>
+      <td style="color:var(--muted);font-size:.75rem">${(r.subcategory || '').slice(0, 20)}</td>
+      <td>${fv(r.qty)}</td>
+      <td>${fK(r.revenue)}</td>
+      <td style="color:#a78bfa">${fK(Math.abs(parseFloat(r.ads) || 0))}</td>
+      <td style="color:#f87171">${fK(r.cogs)}</td>
+      <td style="color:${parseFloat(r.profit) >= 0 ? '#4ade80' : '#f87171'};font-weight:700">${fK(r.profit)}</td>
+      <td><span class="profit-pill ${mpill}">${margin}%</span></td>
+    </tr>`;
+            }).join('');
+        }
+
+        // ══ TEMU TAB ═══════════════════════════════════════════════════════
+        function renderTemuKPI() {
+            const rows = D.temu_monthly; if (!rows?.length) return;
+            const total_rev = rows.reduce((s, r) => s + (parseFloat(r.revenue) || 0), 0);
+            const total_profit = rows.reduce((s, r) => s + (parseFloat(r.profit) || 0), 0);
+            const total_orders = rows.reduce((s, r) => s + (parseInt(r.orders) || 0), 0);
+            const countries = [...new Set(rows.map(r => r.country))];
+            const avgMargin = total_rev > 0 ? (total_profit / total_rev * 100).toFixed(1) : 0;
+
+            const by_country = countries.map(c => {
+                const cr = rows.filter(r => r.country === c);
+                return { c, rev: cr.reduce((s, r) => s + (parseFloat(r.revenue) || 0), 0), profit: cr.reduce((s, r) => s + (parseFloat(r.profit) || 0), 0) };
+            }).sort((a, b) => b.rev - a.rev);
+
+            const kpiCards = [
+                { cls: 'tmu', icon: '💶', lbl: 'Łączny przychód Temu', val: fK(total_rev) + ' PLN', sub: 'wszystkie rynki', delta: '', dc: '' },
+                { cls: 'grn', icon: '💰', lbl: 'Łączny zysk Temu', val: fK(total_profit) + ' PLN', sub: 'marża: ' + avgMargin + '%', delta: '', dc: '' },
+                { cls: 'tmu', icon: '📦', lbl: 'Zamówień łącznie', val: fv(total_orders), sub: countries.length + ' rynki: ' + countries.map(c => (COUNTRY_FLAGS[c] || '') + c).join(' '), delta: '', dc: '' },
+                ...by_country.slice(0, 3).map(x => ({
+                    cls: 'tmu', icon: COUNTRY_FLAGS[x.c] || '🌐',
+                    lbl: 'Temu ' + x.c,
+                    val: fK(x.rev) + ' PLN',
+                    sub: 'Zysk: ' + fK(x.profit) + ' PLN',
+                    delta: '', dc: ''
+                }))
+            ];
+
+            document.getElementById('temu-kpi').innerHTML = kpiCards.map(c => `
+    <div class="kc ${c.cls}">
+      <div class="kc-icon">${c.icon}</div>
+      <div class="kc-label">${c.lbl}</div>
+      <div class="kc-val">${c.val}</div>
+      <div class="kc-sub">${c.sub}</div>
+    </div>`).join('');
+        }
+
+        function renderTemuDaily() {
+            const rows = D.temu_daily; if (!rows?.length) return;
+            const dates = [...new Set(rows.map(r => r.date))].sort();
+            const countries = [...new Set(rows.map(r => r.country))].sort();
+            const ctx = document.getElementById('cTemuDaily').getContext('2d');
+            charts.temuDaily?.destroy();
+            charts.temuDaily = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: countries.map(c => ({
+                        label: (COUNTRY_FLAGS[c] || '') + ' ' + c,
+                        data: dates.map(d => { const r = rows.find(x => x.date === d && x.country === c); return parseFloat(r?.revenue) || 0; }),
+                        borderColor: COUNTRY_COLORS[c] || '#64748b',
+                        backgroundColor: (COUNTRY_COLORS[c] || '#64748b') + '18',
+                        pointRadius: 2, borderWidth: 2, tension: 0.4, fill: false,
+                    }))
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } },
+                        tooltip: { ...ttBase, callbacks: { label: c => ` ${c.dataset.label}: ${fK(c.raw)} PLN` } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { maxTicksLimit: 10 } },
+                        y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { callback: v => fK(v) } }
+                    }
+                }
+            });
+        }
+
+        function renderTemuByCountry() {
+            const rows = D.temu_monthly; if (!rows?.length) return;
+            const countries = [...new Set(rows.map(r => r.country))].sort();
+            const agg = countries.map(c => {
+                const cr = rows.filter(r => r.country === c);
+                return {
+                    c, rev: cr.reduce((s, r) => s + (parseFloat(r.revenue) || 0), 0),
+                    profit: cr.reduce((s, r) => s + (parseFloat(r.profit) || 0), 0),
+                    orders: cr.reduce((s, r) => s + (parseInt(r.orders) || 0), 0)
+                };
+            }).sort((a, b) => b.rev - a.rev);
+
+            const ctx = document.getElementById('cTemuByCountry').getContext('2d');
+            charts.temuByCountry?.destroy();
+            charts.temuByCountry = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: agg.map(a => (COUNTRY_FLAGS[a.c] || '') + ' ' + a.c),
+                    datasets: [
+                        { label: 'Przychód PLN', data: agg.map(a => a.rev), backgroundColor: agg.map(a => (COUNTRY_COLORS[a.c] || '#64748b') + '88'), borderColor: agg.map(a => COUNTRY_COLORS[a.c] || '#64748b'), borderWidth: 2, borderRadius: 6 },
+                        { label: 'Zysk PLN', data: agg.map(a => a.profit), backgroundColor: PROFIT + '66', borderColor: PROFIT, borderWidth: 2, borderRadius: 6 },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } },
+                        tooltip: { ...ttBase, callbacks: { label: c => ` ${c.dataset.label}: ${fK(c.raw)} PLN` } }
+                    },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,.04)' } }, y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { callback: v => fK(v) } } }
+                }
+            });
+        }
+
+        function renderTemuTable() {
+            const rows = D.temu_monthly; if (!rows?.length) return;
+            document.getElementById('tbody-temu').innerHTML = rows.sort((a, b) => b.month.localeCompare(a.month) || a.country.localeCompare(b.country)).map(r => {
+                const m = parseFloat(r.margin_pct) || 0;
+                const mc = m >= 50 ? 'pp-green' : m >= 25 ? 'pp-warn' : 'pp-red';
+                return `<tr>
+      <td>${r.month}</td>
+      <td>${COUNTRY_FLAGS[r.country] || ''} <span class="bd bd-t">${r.country}</span></td>
+      <td>${fK(r.revenue)} PLN</td>
+      <td style="color:${parseFloat(r.profit) >= 0 ? '#4ade80' : '#f87171'};font-weight:700">${fK(r.profit)} PLN</td>
+      <td><span class="profit-pill ${mc}">${m}%</span></td>
+      <td>${fv(r.orders)}</td>
+      <td>${fv(r.units)}</td>
+    </tr>`;
+            }).join('');
+        }
+
+        // ── Meta ────────────────────────────────────────────────────────────
+        function renderMeta() {
+            const m = D.meta;
+            if (m) document.getElementById('last-updated').textContent = '🕒 ' + m.updated_at;
+        }
+
+        // ── Init ────────────────────────────────────────────────────────────
+        function init() {
+            try {
+                loadData();
+                if (!D.kpi_allegro && !D.allegro_monthly) {
+                    document.getElementById('loading').innerHTML = `<div style="text-align:center;padding:2rem">
+        <div style="font-size:3rem;margin-bottom:1rem">⚠️</div>
+        <h2 style="color:${WARN};margin-bottom:.5rem">Brak danych</h2>
+        <p style="color:var(--muted)">Uruchom: <code style="color:${ALG}">bash scripts/fetch_data.sh</code></p>
+      </div>`; return;
+                }
+                renderKPI();
+                renderAlgMonthly();
+                renderTemuMarkets();
+                renderBreakdown();
+                renderAllegroDetailCards();
+                renderWaterfall();
+                renderAlgProducts();
+                renderTemuKPI();
+                renderTemuDaily();
+                renderTemuByCountry();
+                renderTemuTable();
+                renderMeta();
+            } catch (e) { console.error(e); }
+            finally {
+                const el = document.getElementById('loading');
+                el.classList.add('hidden');
+                setTimeout(() => el.remove(), 500);
+            }
+        }
+        init();
+    </script>
+</body>
+
+</html>

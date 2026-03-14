@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard CRM — Analiza Roczna 2024/2025/2026</title>
+    <meta name="description" content="Roczne porównanie sprzedaży CRM e5: 2024 vs 2025 vs 2026" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="data/data.js"></script>
+    <style>
+        :root {
+            --bg: #07090f;
+            --s1: #0e1320;
+            --s2: #151c2e;
+            --border: rgba(255, 255, 255, 0.07);
+            --text: #e8eeff;
+            --muted: #6b7da0;
+            /* Year colors */
+            --y24: #818cf8;
+            /* indigo */
+            --y25: #34d399;
+            /* emerald */
+            --y26: #fb923c;
+            /* orange */
+            /* Accents */
+            --v: #a78bfa;
+            --r: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* subtle glow bg */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -30vh;
+            left: -10vw;
+            width: 65vw;
+            height: 65vh;
+            background: radial-gradient(ellipse, rgba(129, 140, 248, .09) 0%, transparent 65%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -20vh;
+            right: -10vw;
+            width: 55vw;
+            height: 55vh;
+            background: radial-gradient(ellipse, rgba(52, 211, 153, .07) 0%, transparent 65%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header ─────────────────────────────────── */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 1.25rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(7, 9, 15, .8);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: .7rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--y24), var(--y25));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: 900;
+            color: #fff;
+            box-shadow: 0 0 22px rgba(129, 140, 248, .3);
+        }
+
+        .logo-text h1 {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            font-size: .72rem;
+            color: var(--muted);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: .9rem;
+        }
+
+        #last-updated {
+            font-size: .72rem;
+            color: var(--muted);
+        }
+
+        .yr-legend {
+            display: flex;
+            gap: .7rem;
+        }
+
+        .yr-dot {
+            display: flex;
+            align-items: center;
+            gap: .35rem;
+            font-size: .78rem;
+            font-weight: 700;
+        }
+
+        .yr-dot span {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .btn-refresh {
+            padding: .42rem 1rem;
+            border: 1px solid var(--y24);
+            background: rgba(129, 140, 248, .12);
+            color: var(--y24);
+            border-radius: 7px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: .82rem;
+            font-weight: 600;
+            transition: all .18s;
+        }
+
+        .btn-refresh:hover {
+            background: var(--y24);
+            color: #fff;
+        }
+
+        /* ── Tabs ───────────────────────────────────── */
+        .tabs-nav {
+            position: sticky;
+            top: 0;
+            z-index: 9;
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(7, 9, 15, .88);
+            padding: 0 2rem;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: .85rem 1.2rem;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--muted);
+            font-family: 'Inter', sans-serif;
+            font-size: .83rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all .18s;
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            color: var(--y24);
+            border-bottom-color: var(--y24);
+        }
+
+        /* ── Layout ─────────────────────────────────── */
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.75rem 2rem;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* ── Year summary cards ─────────────────────── */
+        .year-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        @media(max-width:900px) {
+            .year-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .year-card {
+            background: var(--s1);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.6rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform .2s, box-shadow .2s;
+            animation: fadeUp .4s ease both;
+        }
+
+        .year-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 32px rgba(0, 0, 0, .5);
+        }
+
+        .year-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 18px 18px 0 0;
+        }
+
+        .year-card.y24::before {
+            background: linear-gradient(90deg, var(--y24), #a78bfa);
+        }
+
+        .year-card.y25::before {
+            background: linear-gradient(90deg, var(--y25), #6ee7b7);
+        }
+
+        .year-card.y26::before {
+            background: linear-gradient(90deg, var(--y26), #fcd34d);
+        }
+
+        .year-card .badge-year {
+            display: inline-block;
+            padding: .2rem .7rem;
+            border-radius: 20px;
+            font-size: .72rem;
+            font-weight: 800;
+            margin-bottom: .8rem;
+            letter-spacing: .04em;
+        }
+
+        .y24 .badge-year {
+            background: rgba(129, 140, 248, .18);
+            color: var(--y24);
+        }
+
+        .y25 .badge-year {
+            background: rgba(52, 211, 153, .18);
+            color: var(--y25);
+        }
+
+        .y26 .badge-year {
+            background: rgba(251, 146, 60, .18);
+            color: var(--y26);
+        }
+
+        .year-card .main-val {
+            font-size: 2rem;
+            font-weight: 900;
+            line-height: 1;
+            margin-bottom: .4rem;
+        }
+
+        .year-card .sub {
+            font-size: .78rem;
+            color: var(--muted);
+        }
+
+        .year-card .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: .8rem;
+            margin-top: 1rem;
+        }
+
+        .year-card .stat-box {
+            background: var(--s2);
+            border-radius: 10px;
+            padding: .7rem .85rem;
+        }
+
+        .year-card .stat-label {
+            font-size: .68rem;
+            color: var(--muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            margin-bottom: .2rem;
+        }
+
+        .year-card .stat-val {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .year-card .delta {
+            margin-top: .9rem;
+            padding: .45rem .75rem;
+            border-radius: 8px;
+            font-size: .8rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+        }
+
+        .delta.up {
+            background: rgba(52, 211, 153, .12);
+            color: var(--y25);
+        }
+
+        .delta.down {
+            background: rgba(248, 113, 113, .12);
+            color: var(--r);
+        }
+
+        .delta.ytd {
+            background: rgba(251, 146, 60, .12);
+            color: var(--y26);
+        }
+
+        /* ── Section label ──────────────────────────── */
+        .sl {
+            font-size: .75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--muted);
+            margin: .25rem 0 .9rem;
+        }
+
+        /* ── Chart card ─────────────────────────────── */
+        .cc {
+            background: var(--s1);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.4rem;
+            animation: fadeUp .4s ease both;
+        }
+
+        .cc-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 1.1rem;
+        }
+
+        .cc-title {
+            font-size: .9rem;
+            font-weight: 700;
+        }
+
+        .cc-sub {
+            font-size: .71rem;
+            color: var(--muted);
+            margin-top: .18rem;
+        }
+
+        .cw canvas {
+            max-height: 310px;
+        }
+
+        .cw.tall canvas {
+            max-height: 400px;
+        }
+
+        /* ── Grids ──────────────────────────────────── */
+        .g2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.3rem;
+            margin-bottom: 1.3rem;
+        }
+
+        .g21 {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 1.3rem;
+            margin-bottom: 1.3rem;
+        }
+
+        .gf {
+            margin-bottom: 1.3rem;
+        }
+
+        @media(max-width:1100px) {
+
+            .g2,
+            .g21 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Toggle ─────────────────────────────────── */
+        .tg {
+            display: flex;
+            gap: .35rem;
+        }
+
+        .tb {
+            padding: .25rem .6rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted);
+            font-size: .73rem;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all .14s;
+        }
+
+        .tb.active {
+            background: var(--y24);
+            border-color: var(--y24);
+            color: #fff;
+        }
+
+        .tb.y25 {
+            --ac: var(--y25);
+        }
+
+        .tb.y25.active {
+            background: var(--y25);
+            border-color: var(--y25);
+            color: #fff;
+        }
+
+        .tb.y26 {
+            --ac: var(--y26);
+        }
+
+        .tb.y26.active {
+            background: var(--y26);
+            border-color: var(--y26);
+            color: #fff;
+        }
+
+        /* ── Table ──────────────────────────────────── */
+        .ts {
+            overflow-x: auto;
+            margin-top: .65rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .82rem;
+        }
+
+        thead th {
+            text-align: left;
+            padding: .5rem .65rem;
+            color: var(--muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid rgba(255, 255, 255, .03);
+            transition: background .13s;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, .03);
+        }
+
+        tbody td {
+            padding: .48rem .65rem;
+        }
+
+        .bd {
+            display: inline-block;
+            padding: .17rem .48rem;
+            border-radius: 20px;
+            font-size: .69rem;
+            font-weight: 700;
+        }
+
+        .bd-r {
+            background: rgba(129, 140, 248, .16);
+            color: var(--y24);
+        }
+
+        .bm {
+            display: flex;
+            align-items: center;
+            gap: .45rem;
+        }
+
+        .bmt {
+            flex: 1;
+            height: 5px;
+            background: var(--s2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .bmf {
+            height: 100%;
+            border-radius: 3px;
+            transition: width .8s ease;
+        }
+
+        /* ── Loading ────────────────────────────────── */
+        #loading {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity .4s;
+        }
+
+        #loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sp {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 3px solid var(--border);
+            border-top-color: var(--y24);
+            animation: spin .8s linear infinite;
+            margin-bottom: .9rem;
+        }
+
+        #loading p {
+            color: var(--muted);
+            font-size: .86rem;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .year-card:nth-child(1) {
+            animation-delay: .04s
+        }
+
+        .year-card:nth-child(2) {
+            animation-delay: .09s
+        }
+
+        .year-card:nth-child(3) {
+            animation-delay: .14s
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loading">
+        <div class="sp"></div>
+        <p>Ładowanie danych…</p>
+    </div>
+
+    <header>
+        <div class="logo">
+            <div class="logo-icon">e5</div>
+            <div class="logo-text">
+                <h1>Dashboard CRM — Analiza Roczna</h1>
+                <p>e5-mariadb · Porównanie 2024 / 2025 / 2026</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="yr-legend">
+                <div class="yr-dot"><span style="background:var(--y24)"></span>2024</div>
+                <div class="yr-dot"><span style="background:var(--y25)"></span>2025</div>
+                <div class="yr-dot"><span style="background:var(--y26)"></span>2026 YTD</div>
+            </div>
+            <span id="last-updated">–</span>
+            <button class="btn-refresh" onclick="location.reload()">⟳ Odśwież</button>
+        </div>
+    </header>
+
+    <nav class="tabs-nav">
+        <button class="tab-btn active" id="tab-summary" onclick="switchTab('summary')">📊 Porównanie roczne</button>
+        <button class="tab-btn" id="tab-monthly" onclick="switchTab('monthly')">📈 Trendy miesięczne</button>
+        <button class="tab-btn" id="tab-clients" onclick="switchTab('clients')">🏢 Klienci</button>
+        <button class="tab-btn" id="tab-products" onclick="switchTab('products')">📦 Produkty</button>
+        <button class="tab-btn" id="tab-pipeline" onclick="switchTab('pipeline')">🔁 Pipeline</button>
+        <button class="tab-btn" id="tab-unused" onclick="switchTab('unused')">⚠️ Nieaktywne produkty</button>
+    </nav>
+
+    <main>
+
+        <!-- ════ TAB: PORÓWNANIE ROCZNE ════════════════════════════════ -->
+        <div class="tab-panel active" id="panel-summary">
+
+            <div class="year-cards" id="year-cards" style="margin-top:1.5rem"></div>
+
+            <div class="sl">📊 Przychody netto wg roku — porównanie</div>
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Roczny przychód netto (2022–2026)</div>
+                            <div class="cc-sub">Faktury sprzedaży bez korekt</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cAnnual"></canvas></div>
+                </div>
+            </div>
+
+            <div class="sl">📅 Porównanie kwartalne</div>
+            <div class="g2">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Przychód wg kwartałów</div>
+                            <div class="cc-sub">2024 vs 2025 vs 2026 YTD</div>
+                        </div>
+                    </div>
+                    <div class="cw"><canvas id="cQuarterly"></canvas></div>
+                </div>
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Zakupy roczne (zamówienia)</div>
+                            <div class="cc-sub">Wartość netto ZZ</div>
+                        </div>
+                    </div>
+                    <div class="cw"><canvas id="cPurchaseAnnual"></canvas></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ════ TAB: TRENDY MIESIĘCZNE ════════════════════════════════ -->
+        <div class="tab-panel" id="panel-monthly">
+            <div class="sl" style="margin-top:1.5rem">📈 Przychody miesięczne — 2024 vs 2025 vs 2026</div>
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Przychód netto wg miesiąca</div>
+                            <div class="cc-sub">Wszystkie lata nałożone na siebie</div>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cYoY"></canvas></div>
+                </div>
+            </div>
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Wzrost miesiąc do miesiąca — 2025 vs 2024</div>
+                            <div class="cc-sub">Delta netto (2025 minus 2024), per miesiąc</div>
+                        </div>
+                    </div>
+                    <div class="cw"><canvas id="cDelta"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════ TAB: KLIENCI ══════════════════════════════════════════ -->
+        <div class="tab-panel" id="panel-clients">
+            <div class="sl" style="margin-top:1.5rem">🏢 Top klienci — wybierz rok</div>
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Top 10 klientów wg przychodu netto</div>
+                            <div class="cc-sub">Łącznie z Twinpol Sp. z o.o.</div>
+                        </div>
+                        <div class="tg">
+                            <button class="tb active" id="cl-2024" onclick="switchClients('2024')">2024</button>
+                            <button class="tb y25" id="cl-2025" onclick="switchClients('2025')">2025</button>
+                            <button class="tb y26" id="cl-2026" onclick="switchClients('2026')">2026 YTD</button>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cClients"></canvas></div>
+                </div>
+            </div>
+            <div class="g2">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title" id="tbl-clients-title">Top 20 Klientów 2024</div>
+                        </div>
+                    </div>
+                    <div class="ts">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Klient</th>
+                                    <th>Fakt.</th>
+                                    <th>Netto</th>
+                                    <th>Udział</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-clients"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Klient Twinpol – sprzedaż roczna</div>
+                        </div>
+                    </div>
+                    <div class="cw"><canvas id="cTwinpol"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════ TAB: PRODUKTY ══════════════════════════════════════════ -->
+        <div class="tab-panel" id="panel-products">
+            <div class="sl" style="margin-top:1.5rem">📦 Top produkty — wybierz rok</div>
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Top 10 produktów wg przychodu netto</div>
+                            <div class="cc-sub">Wartość netto z faktur sprzedaży</div>
+                        </div>
+                        <div class="tg">
+                            <button class="tb active" id="pr-2024" onclick="switchProducts('2024')">2024</button>
+                            <button class="tb y25" id="pr-2025" onclick="switchProducts('2025')">2025</button>
+                        </div>
+                    </div>
+                    <div class="cw tall"><canvas id="cProducts"></canvas></div>
+                </div>
+            </div>
+            <div class="g2">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title" id="tbl-products-title">Top 20 Produktów 2024</div>
+                        </div>
+                    </div>
+                    <div class="ts">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Kod</th>
+                                    <th>Nazwa produktu</th>
+                                    <th>Ilość</th>
+                                    <th>Netto</th>
+                                    <th>Udział</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-products"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Top 5 produktów — porównanie lat</div>
+                            <div class="cc-sub">2024 vs 2025</div>
+                        </div>
+                    </div>
+                    <div class="cw"><canvas id="cProductsCompare"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════ TAB: PIPELINE ═══════════════════════════════════════════ -->
+        <div class="tab-panel" id="panel-pipeline">
+            <div class="sl" style="margin-top:1.5rem">🔁 Pipeline ofert</div>
+            <div class="g21">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Wartość ofert wg statusu</div>
+                            <div class="cc-sub">Suma netto PLN</div>
+                        </div>
+                    </div>
+                    <div class="cw"><canvas id="cPipeline"></canvas></div>
+                </div>
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Szczegóły pipeline</div>
+                        </div>
+                    </div>
+                    <div class="ts">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Status</th>
+                                    <th>Ilość</th>
+                                    <th>Netto PLN</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-pipeline"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════ TAB: NIEAKTYWNE PRODUKTY ══════════════════════════════ -->
+        <div class="tab-panel" id="panel-unused">
+            <div class="sl" style="margin-top:1.5rem">⚠️ Produkty bez aktywności — faktury, sprzedaż, produkcja
+                (ostatnie 14 miesięcy)</div>
+            <div class="gf">
+                <div class="cc">
+                    <div class="cc-head">
+                        <div>
+                            <div class="cc-title">Nieaktywne produkty w katalogu</div>
+                            <div class="cc-sub" id="unused-count-label">—</div>
+                        </div>
+                        <div>
+                            <input id="unused-search" type="text" placeholder="Szukaj produktu…"
+                                oninput="filterUnused(this.value)"
+                                style="background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:.4rem .8rem;color:var(--text);font-family:'Inter',sans-serif;font-size:.82rem;min-width:220px;outline:none;" />
+                        </div>
+                    </div>
+                    <div class="ts">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Kod produktu</th>
+                                    <th>Nazwa produktu</th>
+                                    <th>ID</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-unused"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // ── State ─────────────────────────────────────────────────────────
+        let D = {};
+        let cAnnual, cQuarterly, cYoY, cDelta, cClients, cTwinpol, cProducts, cProductsCompare, cPipeline, cPurchaseAnnual;
+        const MONTHS = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'];
+        const Y24 = '#818cf8', Y25 = '#34d399', Y26 = '#fb923c';
+
+        // ── Helpers ──────────────────────────────────────────────────────
+        const fv = (v, d = 0) => (parseFloat(v) || 0).toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+        const fK = v => { const n = parseFloat(v) || 0; return n >= 1e6 ? fv(n / 1e6, 2) + 'M' : n >= 1e3 ? fv(n / 1e3, 1) + 'k' : fv(n); };
+        const fPLN = v => fv(v, 2) + ' PLN';
+
+        Chart.defaults.color = '#6b7da0';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+        Chart.defaults.font.family = 'Inter';
+
+        const ttOpts = {
+            backgroundColor: '#0e1320', borderColor: 'rgba(255,255,255,0.07)', borderWidth: 1,
+            callbacks: { label: c => ` ${c.dataset.label || ''}: ${fK(c.raw)} PLN` }
+        };
+
+        function grad(ctx, c, from = 0, to = 360) {
+            const g = ctx.createLinearGradient(0, from, 0, to);
+            g.addColorStop(0, c + 'cc'); g.addColorStop(1, c + '1a'); return g;
+        }
+
+        // ── Data load ────────────────────────────────────────────────────
+        function loadData() {
+            const s = window.DASHBOARD_DATA || {};
+            ['annual', 'quarterly', 'yoy', 'top_clients_2024', 'top_clients_2025', 'top_clients_2026',
+                'top_products_2024', 'top_products_2025', 'kpi', 'quotes_pipeline', 'purchase_annual',
+                'unused_products', 'meta'].forEach(k => {
+                    D[k] = s[k] || null;
+                });
+        }
+
+        // ── Tabs ─────────────────────────────────────────────────────────
+        function switchTab(t) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('tab-' + t).classList.add('active');
+            document.getElementById('panel-' + t).classList.add('active');
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // TAB 1 — YEAR SUMMARY
+        // ══════════════════════════════════════════════════════════════════
+
+        function renderYearCards() {
+            const k = D.kpi; if (!k) return;
+            const n24 = parseFloat(k.total_2024) || 0;
+            const n25 = parseFloat(k.total_2025) || 0;
+            const n26 = parseFloat(k.ytd_2026) || 0;
+            const n25p = parseFloat(k.ytd_2025_same_period) || 1; // 2025 za te same mies. co 2026 ytd
+            const d2524 = ((n25 - n24) / n24 * 100).toFixed(1);
+            const d2625 = ((n26 - n25p) / n25p * 100).toFixed(1);
+
+            const annual = D.annual || [];
+            const a = yr => (annual.find(r => r.rok == yr) || {});
+
+            const cards = [
+                {
+                    cls: 'y24', badge: '2024', main: fK(n24) + ' PLN',
+                    sub: 'Pełny rok 2024',
+                    s1l: 'Faktur', s1v: fv(a('2024').ilosc_faktur),
+                    s2l: 'Klientów', s2v: fv(a('2024').klientow),
+                    delta: null, dc: ''
+                },
+                {
+                    cls: 'y25', badge: '2025', main: fK(n25) + ' PLN',
+                    sub: 'Pełny rok 2025',
+                    s1l: 'Faktur', s1v: fv(a('2025').ilosc_faktur),
+                    s2l: 'Klientów', s2v: fv(a('2025').klientow),
+                    delta: (n25 >= n24 ? '▲ +' : '▼ ') + Math.abs(d2524) + '% vs 2024',
+                    dc: n25 >= n24 ? 'up' : 'down'
+                },
+                {
+                    cls: 'y26', badge: '2026 YTD', main: fK(n26) + ' PLN',
+                    sub: 'Styczeń–' + MONTHS[new Date().getMonth()] + ' 2026',
+                    s1l: 'Faktur', s1v: fv(a('2026').ilosc_faktur),
+                    s2l: 'Klientów', s2v: fv(a('2026').klientow),
+                    delta: (n26 >= n25p ? '▲ +' : '▼ ') + Math.abs(d2625) + '% vs 2025 (ten sam okres)',
+                    dc: 'ytd'
+                },
+            ];
+
+            document.getElementById('year-cards').innerHTML = cards.map(c => `
+    <div class="year-card ${c.cls}">
+      <div class="badge-year">${c.badge}</div>
+      <div class="main-val">${c.main}</div>
+      <div class="sub">${c.sub}</div>
+      <div class="grid2">
+        <div class="stat-box"><div class="stat-label">${c.s1l}</div><div class="stat-val">${c.s1v}</div></div>
+        <div class="stat-box"><div class="stat-label">${c.s2l}</div><div class="stat-val">${c.s2v}</div></div>
+      </div>
+      ${c.delta ? `<div class="delta ${c.dc}">${c.delta}</div>` : ''}
+    </div>`).join('');
+        }
+
+        function renderAnnual() {
+            const rows = D.annual; if (!rows?.length) return;
+            const ctx = document.getElementById('cAnnual').getContext('2d');
+            if (cAnnual) cAnnual.destroy();
+            const colors = rows.map(r => {
+                if (r.rok == '2024') return Y24;
+                if (r.rok == '2025') return Y25;
+                if (r.rok == '2026') return Y26;
+                return '#475569';
+            });
+            cAnnual = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: rows.map(r => r.rok),
+                    datasets: [{
+                        label: 'Netto PLN', data: rows.map(r => parseFloat(r.netto) || 0),
+                        backgroundColor: colors.map(c => c + '99'),
+                        borderColor: colors,
+                        borderWidth: 2, borderRadius: 8, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }, tooltip: {
+                            ...ttOpts, callbacks: {
+                                label: c => ` ${fK(c.raw)} PLN`,
+                                afterLabel: c => `Faktur: ${fv(rows[c.dataIndex].ilosc_faktur)} · Klientów: ${fv(rows[c.dataIndex].klientow)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) } }
+                    }
+                }
+            });
+        }
+
+        function renderQuarterly() {
+            const rows = D.quarterly; if (!rows?.length) return;
+            const ctx = document.getElementById('cQuarterly').getContext('2d');
+            if (cQuarterly) cQuarterly.destroy();
+            const labels = rows.map(r => 'Q' + r.kwartal);
+            cQuarterly = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels, datasets: [
+                        { label: '2024', data: rows.map(r => parseFloat(r.y2024) || 0), backgroundColor: Y24 + '88', borderColor: Y24, borderWidth: 1, borderRadius: 5 },
+                        { label: '2025', data: rows.map(r => parseFloat(r.y2025) || 0), backgroundColor: Y25 + '88', borderColor: Y25, borderWidth: 1, borderRadius: 5 },
+                        { label: '2026', data: rows.map(r => parseFloat(r.y2026) || 0), backgroundColor: Y26 + '88', borderColor: Y26, borderWidth: 1, borderRadius: 5 },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } }, tooltip: ttOpts },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) } } }
+                }
+            });
+        }
+
+        function renderPurchaseAnnual() {
+            const rows = D.purchase_annual; if (!rows?.length) return;
+            const ctx = document.getElementById('cPurchaseAnnual').getContext('2d');
+            if (cPurchaseAnnual) cPurchaseAnnual.destroy();
+            cPurchaseAnnual = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: rows.map(r => r.rok),
+                    datasets: [{
+                        label: 'Wartość ZZ netto', data: rows.map(r => parseFloat(r.netto) || 0),
+                        backgroundColor: rows.map(r => r.rok == '2026' ? Y26 + '88' : r.rok == '2025' ? Y25 + '88' : '#47556988'),
+                        borderColor: rows.map(r => r.rok == '2026' ? Y26 : r.rok == '2025' ? Y25 : '#475569'),
+                        borderWidth: 1, borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: { legend: { display: false }, tooltip: { ...ttOpts, callbacks: { label: c => ` ZZ: ${fK(c.raw)} PLN` } } },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) } } }
+                }
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // TAB 2 — TRENDY MIESIĘCZNE
+        // ══════════════════════════════════════════════════════════════════
+
+        function renderYoY() {
+            const rows = D.yoy; if (!rows?.length) return;
+            const ctx = document.getElementById('cYoY').getContext('2d');
+            if (cYoY) cYoY.destroy();
+            cYoY = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: MONTHS, datasets: [
+                        { label: '2024', data: rows.map(r => parseFloat(r.y2024) || 0), borderColor: Y24, backgroundColor: Y24 + '18', pointRadius: 4, borderWidth: 2.5, tension: 0.4, fill: true },
+                        { label: '2025', data: rows.map(r => parseFloat(r.y2025) || 0), borderColor: Y25, backgroundColor: Y25 + '18', pointRadius: 4, borderWidth: 2.5, tension: 0.4, fill: true },
+                        { label: '2026', data: rows.map(r => parseFloat(r.y2026) || 0), borderColor: Y26, backgroundColor: Y26 + '18', pointRadius: 4, borderWidth: 2.5, tension: 0.4, fill: true },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 10, padding: 14 } }, tooltip: ttOpts },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) } } }
+                }
+            });
+        }
+
+        function renderDelta() {
+            const rows = D.yoy; if (!rows?.length) return;
+            const deltas = rows.map(r => (parseFloat(r.y2025) || 0) - (parseFloat(r.y2024) || 0));
+            const ctx = document.getElementById('cDelta').getContext('2d');
+            if (cDelta) cDelta.destroy();
+            cDelta = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: MONTHS, datasets: [{
+                        label: 'Δ 2025 vs 2024',
+                        data: deltas,
+                        backgroundColor: deltas.map(v => v >= 0 ? Y25 + '88' : Y24 + '88'), // nie ujemny = zielony, ujemny = fioletowy
+                        borderColor: deltas.map(v => v >= 0 ? Y25 : Y24),
+                        borderWidth: 1, borderRadius: 5,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: { legend: { display: false }, tooltip: { ...ttOpts, callbacks: { label: c => ` Δ: ${fK(c.raw)} PLN` } } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) },
+                            afterDataLimits(s) { const mx = Math.max(Math.abs(s.min), Math.abs(s.max)); s.min = -mx * 1.1; s.max = mx * 1.1; }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // TAB 3 — KLIENCI
+        // ══════════════════════════════════════════════════════════════════
+        let currentClientsYear = '2024';
+
+        function switchClients(yr) {
+            currentClientsYear = yr;
+            ['2024', '2025', '2026'].forEach(y => {
+                const b = document.getElementById('cl-' + y);
+                b.classList.toggle('active', y === yr);
+                b.className = b.className.replace(/active/, '').trim();
+                if (y === yr) b.classList.add('active');
+                if (y === '2025') b.classList.add('y25');
+                if (y === '2026') b.classList.add('y26');
+            });
+            renderClients(yr);
+        }
+
+        function renderClients(yr = '2024') {
+            const rows = D['top_clients_' + yr]; if (!rows?.length) return;
+            const top10 = rows.slice(0, 10);
+            const color = yr === '2024' ? Y24 : yr === '2025' ? Y25 : Y26;
+            document.getElementById('tbl-clients-title').textContent = `Top 20 Klientów ${yr}`;
+
+            const ctx = document.getElementById('cClients').getContext('2d');
+            if (cClients) cClients.destroy();
+            cClients = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10.map(r => r.name.length > 28 ? r.name.slice(0, 26) + '…' : r.name),
+                    datasets: [{
+                        label: 'Netto PLN ' + yr, data: top10.map(r => parseFloat(r.netto) || 0),
+                        backgroundColor: top10.map((_, i) => color + (Math.round(200 - i * 15).toString(16))),
+                        borderColor: color, borderWidth: 1, borderRadius: 5, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+                    plugins: { legend: { display: false }, tooltip: { ...ttOpts, callbacks: { label: c => ` ${fPLN(c.raw)}` } } },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) } }, y: { grid: { color: 'rgba(255,255,255,0.04)' } } }
+                }
+            });
+
+            // Table
+            const total = rows.reduce((s, r) => s + (parseFloat(r.netto) || 0), 0);
+            const maxN = parseFloat(rows[0]?.netto) || 1;
+            document.getElementById('tbody-clients').innerHTML = rows.slice(0, 20).map((r, i) => {
+                const pct = ((parseFloat(r.netto) || 0) / total * 100).toFixed(1);
+                const bw = ((parseFloat(r.netto) || 0) / maxN * 100).toFixed(1);
+                const nm = r.name;
+                const isTwinpol = nm.toLowerCase().includes('twinpol');
+                return `<tr style="${isTwinpol ? 'background:rgba(129,140,248,.06)' : ''}">
+      <td><span class="bd bd-r">${i + 1}</span></td>
+      <td title="${nm}" style="${isTwinpol ? 'font-weight:700;color:var(--y24)' : ''}">${nm.length > 30 ? nm.slice(0, 28) + '…' : nm}</td>
+      <td>${fv(r.inv)}</td>
+      <td>${fK(r.netto)}</td>
+      <td class="bm">
+        <div class="bmt"><div class="bmf" style="width:${bw}%;background:${color}"></div></div>
+        <span style="font-size:.7rem;color:var(--muted)">${pct}%</span>
+      </td>
+    </tr>`;
+            }).join('');
+
+            renderTwinpol();
+        }
+
+        function renderTwinpol() {
+            // Roczny przychód z Twinpol Sp. z o.o.
+            const yrs = ['2024', '2025', '2026'];
+            const vals = yrs.map(y => {
+                const rows = D['top_clients_' + y] || [];
+                const tw = rows.find(r => r.name?.toLowerCase().includes('twinpol'));
+                return parseFloat(tw?.netto) || 0;
+            });
+            const ctx = document.getElementById('cTwinpol').getContext('2d');
+            if (cTwinpol) cTwinpol.destroy();
+            cTwinpol = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['2024', '2025', '2026 YTD'],
+                    datasets: [{
+                        label: 'Twinpol Sp. z o.o. — netto PLN',
+                        data: vals,
+                        backgroundColor: [Y24 + '88', Y25 + '88', Y26 + '88'],
+                        borderColor: [Y24, Y25, Y26],
+                        borderWidth: 2, borderRadius: 7, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: { legend: { display: false }, tooltip: { ...ttOpts, callbacks: { label: c => ` ${fPLN(c.raw)}` } } },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) } } }
+                }
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // TAB 4 — PRODUKTY
+        // ══════════════════════════════════════════════════════════════════
+        function switchProducts(yr) {
+            ['2024', '2025'].forEach(y => {
+                const b = document.getElementById('pr-' + y);
+                b.classList.remove('active');
+                if (y === '2025') b.classList.add('y25'); else b.classList.remove('y25');
+            });
+            document.getElementById('pr-' + yr).classList.add('active');
+            renderProducts(yr);
+        }
+
+        function renderProducts(yr = '2024') {
+            const rows = D['top_products_' + yr]; if (!rows?.length) return;
+            const top10 = rows.slice(0, 10);
+            const color = yr === '2024' ? Y24 : Y25;
+            document.getElementById('tbl-products-title').textContent = `Top 20 Produktów ${yr}`;
+
+            const ctx = document.getElementById('cProducts').getContext('2d');
+            if (cProducts) cProducts.destroy();
+            cProducts = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10.map(r => r.product_name.length > 40 ? r.product_name.slice(0, 38) + '…' : r.product_name),
+                    datasets: [{
+                        label: 'Netto PLN ' + yr, data: top10.map(r => parseFloat(r.netto) || 0),
+                        backgroundColor: top10.map((_, i) => color + (Math.round(200 - i * 14).toString(16))),
+                        borderColor: color, borderWidth: 1, borderRadius: 5, borderSkipped: false,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { ...ttOpts, callbacks: {
+                            title: items => rows[items[0].dataIndex].product_name,
+                            label: c => ` ${fPLN(c.raw)}`
+                        }}
+                    },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 11 } } } }
+                }
+            });
+
+            // Table
+            const total = rows.reduce((s, r) => s + (parseFloat(r.netto) || 0), 0);
+            const maxN = parseFloat(rows[0]?.netto) || 1;
+            document.getElementById('tbody-products').innerHTML = rows.slice(0, 20).map((r, i) => {
+                const pct = ((parseFloat(r.netto) || 0) / total * 100).toFixed(1);
+                const bw = ((parseFloat(r.netto) || 0) / maxN * 100).toFixed(1);
+                const nm = r.product_name;
+                const code = r.product_code || '—';
+                return `<tr>
+      <td><span class="bd bd-r">${i + 1}</span></td>
+      <td style="font-family:monospace;font-size:.75rem;color:var(--muted);white-space:nowrap">${code}</td>
+      <td>${nm}</td>
+      <td>${fv(r.total_qty, 0)}</td>
+      <td>${fK(r.netto)}</td>
+      <td class="bm">
+        <div class="bmt"><div class="bmf" style="width:${bw}%;background:${color}"></div></div>
+        <span style="font-size:.7rem;color:var(--muted)">${pct}%</span>
+      </td>
+    </tr>`;
+            }).join('');
+
+            renderProductsCompare();
+        }
+
+        function renderProductsCompare() {
+            const r24 = D.top_products_2024 || []; const r25 = D.top_products_2025 || [];
+            // Top 5 from 2025, show 2024 vs 2025
+            const top5names = r25.slice(0, 5).map(r => r.product_name);
+            const v25 = top5names.map(n => { const x = r25.find(r => r.product_name === n); return parseFloat(x?.netto) || 0; });
+            const v24 = top5names.map(n => { const x = r24.find(r => r.product_name === n); return parseFloat(x?.netto) || 0; });
+            const labels = top5names.map(n => n.length > 22 ? n.slice(0, 20) + '…' : n);
+
+            const ctx = document.getElementById('cProductsCompare').getContext('2d');
+            if (cProductsCompare) cProductsCompare.destroy();
+            cProductsCompare = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels, datasets: [
+                        { label: '2024', data: v24, backgroundColor: Y24 + '88', borderColor: Y24, borderWidth: 1, borderRadius: 5 },
+                        { label: '2025', data: v25, backgroundColor: Y25 + '88', borderColor: Y25, borderWidth: 1, borderRadius: 5 },
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 10, padding: 12 } }, tooltip: ttOpts },
+                    scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { maxRotation: 35 } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => fK(v) } } }
+                }
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // TAB 5 — PIPELINE
+        // ══════════════════════════════════════════════════════════════════
+        function renderPipeline() {
+            const rows = D.quotes_pipeline; if (!rows?.length) return;
+            const PALETTE = [Y24, '#38bdf8', Y25, Y26, '#e879f9', '#fbbf24', Y24 + '88'];
+            const ctx = document.getElementById('cPipeline').getContext('2d');
+            if (cPipeline) cPipeline.destroy();
+            cPipeline = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: rows.map(r => r.label || '—'),
+                    datasets: [{
+                        data: rows.map(r => parseFloat(r.netto) || 0),
+                        backgroundColor: PALETTE, borderColor: '#0e1320', borderWidth: 2
+                    }]
+                },
+                options: {
+                    cutout: '58%', responsive: true, maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10 } },
+                        tooltip: {
+                            backgroundColor: '#0e1320', borderColor: 'rgba(255,255,255,0.07)', borderWidth: 1,
+                            callbacks: { label: c => ` ${c.label}: ${fK(c.raw)} PLN`, afterLabel: c => ` Ofert: ${fv(rows[c.dataIndex].cnt)}` }
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('tbody-pipeline').innerHTML = rows.map((r, i) => `
+    <tr>
+      <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${PALETTE[i % PALETTE.length]};margin-right:.4rem"></span>${r.label || '—'}</td>
+      <td>${fv(r.cnt)}</td>
+      <td><strong>${fK(r.netto)}</strong></td>
+    </tr>`).join('');
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // TAB 6 — NIEAKTYWNE PRODUKTY
+        // ══════════════════════════════════════════════════════════════════
+        let _allUnused = [];
+
+        function renderUnusedRow(r, i) {
+            const code = r.product_code || '—';
+            const name = r.product_name || '—';
+            return `<tr>
+      <td><span class="bd" style="background:rgba(251,146,60,.15);color:var(--y26)">${i + 1}</span></td>
+      <td style="font-family:monospace;font-size:.75rem;color:var(--muted);white-space:nowrap">${code}</td>
+      <td>${name}</td>
+      <td style="font-size:.72rem;color:var(--muted)">${r.product_id || '—'}</td>
+    </tr>`;
+        }
+
+        function filterUnused(q) {
+            const term = (q || '').toLowerCase();
+            const filtered = term ? _allUnused.filter(r =>
+                (r.product_name || '').toLowerCase().includes(term) ||
+                (r.product_code || '').toLowerCase().includes(term)
+            ) : _allUnused;
+            document.getElementById('tbody-unused').innerHTML = filtered.map((r, i) => renderUnusedRow(r, i)).join('');
+            document.getElementById('unused-count-label').textContent =
+                term ? `Wyniki: ${filtered.length} z ${_allUnused.length} produktów` :
+                        `Łącznie ${_allUnused.length} produktów bez aktywności (faktury, sprzedaż, produkcja)`;
+        }
+
+        function renderUnusedProducts() {
+            const rows = D.unused_products;
+            if (!rows) { return; }
+            _allUnused = rows;
+            filterUnused('');
+        }
+
+        // ── Meta ──────────────────────────────────────────────────────────
+        function renderMeta() {
+            const m = D.meta;
+            if (m) document.getElementById('last-updated').textContent = '🕒 ' + m.updated_at;
+        }
+
+        // ── Init ──────────────────────────────────────────────────────────
+        function init() {
+            try {
+                loadData();
+                if (!D.kpi) {
+                    document.getElementById('loading').innerHTML = `<div style="text-align:center;padding:2rem">
+        <div style="font-size:3rem;margin-bottom:1rem">⚠️</div>
+        <h2 style="color:${Y26};margin-bottom:.5rem">Brak danych</h2>
+        <p style="color:var(--muted)">Uruchom: <code style="color:${Y24}">bash scripts/fetch_data.sh</code></p>
+      </div>`;
+                    return;
+                }
+                renderYearCards();
+                renderAnnual();
+                renderQuarterly();
+                renderPurchaseAnnual();
+                renderYoY();
+                renderDelta();
+                renderClients('2024');
+                renderProducts('2024');
+                renderPipeline();
+                renderUnusedProducts();
+                renderMeta();
+            } catch (e) {
+                console.error(e);
+            } finally {
+                const el = document.getElementById('loading');
+                el.classList.add('hidden');
+                setTimeout(() => el.remove(), 500);
+            }
+        }
+        init();
+    </script>
+</body>
+
+</html>
